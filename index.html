@@ -198,6 +198,10 @@ textarea.num.big { flex: 1 1 100%; min-width: 0; min-height: 240px; resize: vert
   #liveCount{display:inline-flex;gap:7px;align-items:center;align-self:center;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.25);padding:5px 11px;border-radius:999px;font-size:13px;font-family:inherit}
   #liveCount .dot{width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;flex:none}
   #liveCount.off .dot{background:#f87171;box-shadow:none}
+.ach-group{display:flex;flex-direction:column;gap:6px}
+.ach-line{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.ach-sub{display:flex;align-items:center;gap:6px}
+.ach-label{opacity:.75}
 </style>
 
 
@@ -1550,6 +1554,14 @@ if (typeof module !== 'undefined') {
   }
   function fieldInfoFor(path){
     if (path.match(/^secret_chests\/chests\/[^\/]+\/is_opened$/)) return { cat:'Secret Chests', name: secretChestName(path), desc:'Secret chest. Toggle ON if this chest has been opened.' };
+    if (path.startsWith('island_mastery/locations/')) {
+      const parts = path.split('/');
+      const n = parts[2];
+      if (parts[3] === 'medal_level') return { cat:'Island Mastery', name:'Island ' + n + ' Medal Level', desc:'Medal level earned on Island ' + n + '.' };
+      if (parts[3] === 'clear_processed') return { cat:'Island Mastery', name:'Island ' + n + ' Clear Processed', desc:'Whether the clear for Island ' + n + ' has been processed.' };
+    }
+    if (path === 'island_mastery/legacy_migration_complete') return { cat:'Island Mastery', name:'Legacy Migration Complete', desc:'Whether legacy Island Mastery data was migrated.' };
+    if (path.match(/^achievements\/achievements\/\d+\/progress$/)) { const n = path.split('/')[2]; return { cat:'Achievements', name:'Achievement ' + n, desc:'Progress and activation flags for Achievement ' + n + '.' }; }
     if (FIELD_INFO[path]) return FIELD_INFO[path];
     if (path.includes('player/items/') && path.endsWith('/level')) { const sl = itemSlotForPath(path); return { cat: SLOT_TAB[sl] || 'Other Items', name: sl ? itemDisplayName(path) + ' - Level' : 'Other Item — Level', desc:'Item level. Tkinter max = 50.' }; }
     if (path.includes('player/items/') && path.endsWith('/copies')) { const sl = itemSlotForPath(path); return { cat: SLOT_TAB[sl] || 'Other Items', name: sl ? itemDisplayName(path) + ' - Copies' : 'Other Item — Copies', desc:'Duplicate copies owned. Tkinter max = 9999.' }; }
@@ -1619,7 +1631,7 @@ if (typeof module !== 'undefined') {
   }
   function iconForPathOriginal(p){ return FIELD_ICONS[p] || null; }
   const SOUL_IMG = { 'crystals/upgrade_levels/crystal_blacksmithing':'crystal_blacksmithing','crystals/upgrade_levels/crystal_max_geodes':'crystal_max_geodes','crystals/upgrade_levels/crystal_geode_timer':'crystal_geode_timer','crystals/upgrade_levels/crystal_enchant_efficiency':'crystal_enchant_efficiency','crystals/upgrade_levels/crystal_enchantment_stones':'crystal_enchant_stones_upg','crystals/upgrade_levels/crystal_crystals_quality':'crystal_quality','crystals/upgrade_levels/crystal_sell_price_bonus':'crystal_sell_bonus','crystals/upgrade_levels/crystal_enchantment':'crystal_enchantment','crystals/upgrade_levels/crystal_slot2_unlock':'crystal_slot2','user/no_ads_purchased':'pass_no_ads','user/soul_offer_purchased':'pass_soul','user/crystal_offer_purchased':'pass_crystal','user/chaotic_soul_offer_purchased':'pass_chaotic','__combo__/vip/privileges':'vip','__combo__/map/unlocked_stage':'map_progress','player/current_location_number':'map_current','__combo__/blacksmith/sharpening_unlocked':'sharpening','player/gems':'accessory', 'currency/balances/soul.common':'soul_common','currency/balances/soul.large':'soul_large','currency/balances/soul.huge':'soul_huge','currency/balances/soul.great':'soul_great','currency/balances/soul.elite':'soul_elite','currency/balances/soul.divine':'soul_divine','currency/balances/soul.chaotic':'soul_chaotic','currency/balances/blacksmith.coins':'blacksmith_coins','currency/balances/crystal.geodes':'geodes','currency/balances/boss_tower.tickets':'tickets','boss_tower/bosses/lava_crab/floor':'boss_lava_crab','boss_tower/bosses/berserker/floor':'boss_berserker','boss_tower/bosses/hydra/floor':'boss_hydra','boss_tower/bosses/lich/floor':'boss_lich','boss_tower/bosses/vampire_king/floor':'boss_vampire_king','boss_tower/bosses/vikings/floor':'boss_vikings','ab_tests/tests/level_pass':'level_pass_ticket','level_pass/passes/island_pass_1/purchased':'level_pass_tier_1','level_pass/passes/island_pass_2/purchased':'level_pass_tier_2','level_pass/passes/island_pass_3/purchased':'level_pass_tier_3','level_pass/passes/island_pass_4/purchased':'level_pass_tier_4','level_pass/passes/island_pass_5/purchased':'level_pass_tier_5','__combo__/events/make_ready_now':'event_ready_skull','__combo__/events/end_reset_event_now':'event_ready_skull','__combo__/events/red_crystal_golem':'event_red_golem','__combo__/events/blue_crystal_golem':'event_blue_golem','events/extra_duration':'event_extra_time','currency/balances/crystal.magic_dust':'magic_dust','currency/balances/crystal.enchantment_stones':'enchantment_stones','player/stats/0/modifiers/0/value':'stat_max_health','player/stats/2/modifiers/0/value':'stat_health_regen','player/stats/1/modifiers/0/value':'stat_evasion','player/stats/18/modifiers/0/value':'stat_lifesteal','player/stats/19/modifiers/0/value':'stat_movement_speed','player/stats/20/modifiers/0/value':'stat_crit_chance','player/stats/21/modifiers/0/value':'stat_crit_damage','player/stats/28/modifiers/0/value':'stat_block_amount','player/stats/29/modifiers/0/value':'stat_block_chance','player/stats/12/modifiers/0/value':'stat_pierce_damage','player/stats/13/modifiers/0/value':'stat_pierce_damage_pct','player/stats/14/modifiers/0/value':'stat_cut_damage','player/stats/15/modifiers/0/value':'stat_cut_damage_pct','player/stats/16/modifiers/0/value':'stat_smash_damage','player/stats/17/modifiers/0/value':'stat_smash_damage_pct','player/stats/6/modifiers/0/value':'stat_pierce_defense','player/stats/7/modifiers/0/value':'stat_pierce_defense_pct','player/stats/8/modifiers/0/value':'stat_cut_defense','player/stats/9/modifiers/0/value':'stat_cut_defense_pct','player/stats/10/modifiers/0/value':'stat_smash_defense','player/stats/11/modifiers/0/value':'stat_smash_defense_pct', };
-  function iconForPath(p){ if (p.startsWith('island_mastery/') && window.GAME_ICONS && window.GAME_ICONS['island_mastery_medal']) return {cls:'island_mastery', label:'Island Mastery', isImg:true, img: window.GAME_ICONS['island_mastery_medal']}; if (p.match(/^secret_chests\/chests\/[^\/]+\/is_opened$/) && window.GAME_ICONS && window.GAME_ICONS['secret_chest']) return {cls:'secret_chest', label: secretChestName(p), isImg:true, img: window.GAME_ICONS['secret_chest']}; const base = FIELD_ICONS[p] || null; if(base){ const imgKey = SOUL_IMG[p]; if(imgKey && window.GAME_ICONS && window.GAME_ICONS[imgKey]) return { ...base, isImg:true, img: window.GAME_ICONS[imgKey] }; return base; } const im = p.match(/^player\/items\/([^\/]+)\//); if(im && window.ITEM_ICONS && window.ITEM_ICONS[im[1]]) return {cls:'item', label: itemDisplayName(p), isImg:true, img: window.ITEM_ICONS[im[1]]}; return null; }/* ---- rendering ---- */
+  function iconForPath(p){ if (p.startsWith('island_mastery/') && window.GAME_ICONS && window.GAME_ICONS['island_mastery_medal']) { const mm = p.match(/^island_mastery\/locations\/([^\/]+)\/medal_level$/); return {cls:'island_mastery', label: mm ? ('Island ' + mm[1] + ' Medal Level') : 'Island Mastery', isImg:true, img: window.GAME_ICONS['island_mastery_medal']}; } if (p.match(/^secret_chests\/chests\/[^\/]+\/is_opened$/) && window.GAME_ICONS && window.GAME_ICONS['secret_chest']) return {cls:'secret_chest', label: secretChestName(p), isImg:true, img: window.GAME_ICONS['secret_chest']}; const base = FIELD_ICONS[p] || null; if(base){ const imgKey = SOUL_IMG[p]; if(imgKey && window.GAME_ICONS && window.GAME_ICONS[imgKey]) return { ...base, isImg:true, img: window.GAME_ICONS[imgKey] }; return base; } const im = p.match(/^player\/items\/([^\/]+)\//); if(im && window.ITEM_ICONS && window.ITEM_ICONS[im[1]]) return {cls:'item', label: itemDisplayName(p), isImg:true, img: window.ITEM_ICONS[im[1]]}; return null; }/* ---- rendering ---- */
   function rowHTML(i) {
     const f = st.fields[i];
     const slash = f.path.lastIndexOf('/');
@@ -1628,6 +1640,32 @@ if (typeof module !== 'undefined') {
     const changed = st.edits.has(i), cur = curText(i), h = hintFor(i);
     const icon = iconForPath(f.path);
     const iconHTML = icon ? (icon.isImg ? '<span class="field-icon '+esc(icon.cls)+'" title="'+esc(icon.label)+'"><img src="'+icon.img+'" alt="'+esc(icon.label)+'"></span>' : '<span class="field-icon '+esc(icon.cls)+'" title="'+esc(icon.label)+'">'+esc(icon.emoji)+'</span>') : '';
+    // Achievements: all 7 leaves of one achievement in a single combined row.
+    if (f.path.match(/^achievements\/achievements\/\d+\/progress$/)) {
+      const achNum = f.path.split('/')[2];
+      const members = {};
+      for (const j of achMemberIndices(f.path)) members[st.fields[j].path.split('/').pop()] = j;
+      const achInfo = fieldInfoFor(f.path);
+      const boolSub = (leaf) => {
+        const j = members[leaf];
+        if (j === undefined) return '';
+        const on = curText(j) === 'true';
+        return '<div class="ach-sub"><span class="ach-label">' + esc(leaf) + '</span>' +
+          '<button class="switch" type="button" role="switch" aria-checked="' + on + '" data-act="achtoggle" data-ach-i="' + j + '" aria-label="' + esc(st.fields[j].path) + '"><img src="' + (on ? TOGGLE_ON_IMG : TOGGLE_OFF_IMG) + '" alt="' + (on ? 'ON' : 'OFF') + '"></button>' +
+          '<button class="btn small" type="button" data-act="achundo" data-ach-i="' + j + '" ' + (st.edits.has(j) ? '' : 'hidden') + ' aria-label="Undo change to ' + esc(leaf) + '">Undo</button></div>';
+      };
+      const achChanged = achMemberIndices(f.path).some(j => st.edits.has(j));
+      return '<div class="row' + (achChanged ? ' changed' : '') + (st.errs.has(i) ? ' invalid' : '') + '" id="r' + i + '" data-i="' + i + '" data-ach-base="' + i + '">' +
+        '<div><div class="path">' + iconHTML + '<span><span class="dim">achievements/achievements/' + esc(achNum) + '/</span><b>Achievement ' + esc(achNum) + '</b></span></div>' +
+        '<div class="sub">' + (achInfo ? '<span class="fdesc"><b>' + esc(achInfo.name) + '</b>' + (valueLabelFor(f, cur) ? ' · <i>' + valueLabelHTML(f, cur) + '</i>' : '') + '</span>' : '') + '</div></div>' +
+        '<div class="ctl"><div class="ach-group">' +
+        '<div class="ach-line"><div class="ach-sub"><span class="ach-label">progress</span>' +
+        '<input class="num" type="text" inputmode="text" autocomplete="off" spellcheck="false" data-act="input" id="f' + i + '" value="' + esc(cur) + '" aria-label="' + esc(f.path) + '">' +
+        '<button class="btn small" type="button" data-act="achundo" data-ach-i="' + i + '" ' + (st.edits.has(i) ? '' : 'hidden') + ' aria-label="Undo change to progress">Undo</button></div></div>' +
+        '<div class="ach-line">' + boolSub('is_earned') + boolSub('is_activated') + boolSub('is_reward_granted') + '</div>' +
+        '<div class="ach-line">' + boolSub('is_bonus_shown') + boolSub('is_toast_shown') + boolSub('is_seen') + '</div>' +
+        '</div></div><div class="hint' + (h.err ? ' err' : '') + '">' + esc(h.t) + '</div></div>';
+    }
     let ctl;
     if (isReadOnly(f.path)) {
       ctl = '<input class="num" type="text" disabled value="' + esc(cur) + '" aria-label="' + esc(f.path) + ' (read-only)">';
@@ -1669,19 +1707,43 @@ if (typeof module !== 'undefined') {
     if(cur==='false') return ['false','off','no','locked','disabled'];
     return [];
   }
+  // Achievements: one combined row per achievement (progress + 6 flags).
+  function achMemberIndices(path){
+    const m = path.match(/^achievements\/achievements\/(\d+)\//);
+    if(!m) return [];
+    const base = 'achievements/achievements/' + m[1] + '/';
+    const out = [];
+    for (let k = 0; k < st.fields.length; k++) { if (st.fields[k].path.startsWith(base)) out.push(k); }
+    return out;
+  }
+  function achAnyEdited(path){ return achMemberIndices(path).some(j => st.edits.has(j)); }
+  function refreshAchRow(row){
+    if (!row) return;
+    const base = +row.dataset.i;
+    const f = st.fields[base]; if (!f) return;
+    const members = achMemberIndices(f.path);
+    row.classList.toggle('changed', members.some(j => st.edits.has(j)));
+    row.querySelectorAll('[data-act="achundo"]').forEach(u => { u.hidden = !st.edits.has(+u.dataset.achI); });
+  }
   function visibleIdx() {
     const q = st.q.trim().toLowerCase(), out = [];
     for (let i = 0; i < st.fields.length; i++) {
       const f = st.fields[i];
       const info = fieldInfoFor(f.path);
       const cur = curText(i);
-      if (q && !haystackHas([f.path, info && info.name, info && info.desc, cur, origText(f), valueLabelFor(f, cur), ...boolSynonyms(cur)], q)) continue;
-      if (st.mode === 'changed' && !st.edits.has(i)) continue;
+      const isAchProg = !!f.path.match(/^achievements\/achievements\/\d+\/progress$/);
+      if (q) {
+        let hay = [f.path, info && info.name, info && info.desc, cur, origText(f), valueLabelFor(f, cur), ...boolSynonyms(cur)];
+        if (isAchProg) { for (const j of achMemberIndices(f.path)) { hay.push(st.fields[j].path, curText(j), origText(st.fields[j])); } }
+        if (!haystackHas(hay, q)) continue;
+      }
+      if (st.mode === 'changed' && (isAchProg ? !achAnyEdited(f.path) : !st.edits.has(i))) continue;
       if (st.mode === 'timers' && !st.timers.has(i)) continue;
-      if (st.mode === 'switches' && f.kind !== 'bool' && f.path !== 'ab_tests/tests/level_pass') continue;
+      if (st.mode === 'switches' && f.kind !== 'bool' && f.path !== 'ab_tests/tests/level_pass' && !isAchProg) continue;
       if (isHiddenGearField(f.path, groupTitleFor(f.path))) continue;
       if (groupTitleFor(f.path) === 'Player Stats' && !PLAYER_STATS_KEPT.includes(f.path)) continue;
       if (f.path.startsWith('island_mastery/locations/') && f.path.endsWith('/clear_processed')) continue;
+      if (f.path.match(/^achievements\/achievements\/\d+\/(is_earned|is_activated|is_reward_granted|is_bonus_shown|is_toast_shown|is_seen)$/)) continue;
       out.push(i);
     }
     // Island Mastery: order locations by the number in the field name (1, 2, ... 17), not by field value.
@@ -1812,11 +1874,14 @@ if (typeof module !== 'undefined') {
 
   function refreshRow(i) {
     const row = document.getElementById('r' + i); if (!row) return;
-    const f = st.fields[i], changed = st.edits.has(i), h = hintFor(i);
+    const f = st.fields[i];
+    let changed = st.edits.has(i);
+    if (f.path.match(/^achievements\/achievements\/\d+\/progress$/)) changed = achMemberIndices(f.path).some(j => st.edits.has(j));
+    const h = hintFor(i);
     row.classList.toggle('changed', changed);
     row.classList.toggle('invalid', st.errs.has(i));
     const hint = row.querySelector('.hint'); hint.textContent = h.t; hint.classList.toggle('err', !!h.err);
-    row.querySelector('[data-act="undo"]').hidden = !changed;
+    const uBtn = row.querySelector('[data-act="undo"]'); if (uBtn) uBtn.hidden = !changed;
     if (f.kind === 'bool' || f.path === 'ab_tests/tests/level_pass') {
       const on = f.path === 'ab_tests/tests/level_pass' ? (curText(i) === 'B' || curText(i) === 'true') : curText(i) === 'true', sw = row.querySelector('.switch');
       sw.setAttribute('aria-checked', String(on)); const swImg = sw.querySelector('img'); if (swImg) { swImg.src = on ? TOGGLE_ON_IMG : TOGGLE_OFF_IMG; swImg.alt = on ? 'ON' : 'OFF'; }
@@ -1849,6 +1914,27 @@ if (typeof module !== 'undefined') {
     if (st.locked && !(ev.target.closest('[data-act]') && ev.target.closest('[data-act]').dataset.act === 'more')) { ev.preventDefault(); return; }
     const el = ev.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT') return;
     const act = el.dataset.act;
+    if (act === 'achtoggle') {
+      const j = +el.dataset.achI;
+      setEdit(j, curText(j) === 'true' ? 'false' : 'true');
+      const on = curText(j) === 'true';
+      el.setAttribute('aria-checked', String(on));
+      const tImg = el.querySelector('img'); if (tImg) { tImg.src = on ? TOGGLE_ON_IMG : TOGGLE_OFF_IMG; tImg.alt = on ? 'ON' : 'OFF'; }
+      refreshAchRow(el.closest('.row')); updateBar();
+      return;
+    }
+    if (act === 'achundo') {
+      const j = +el.dataset.achI;
+      setEdit(j, origText(st.fields[j]));
+      const sub = el.closest('.ach-sub');
+      if (sub) {
+        const inp = sub.querySelector('input.num'); if (inp) inp.value = curText(j);
+        const sw = sub.querySelector('.switch'); if (sw) { const on = curText(j) === 'true'; sw.setAttribute('aria-checked', String(on)); const sImg = sw.querySelector('img'); if (sImg) { sImg.src = on ? TOGGLE_ON_IMG : TOGGLE_OFF_IMG; sImg.alt = on ? 'ON' : 'OFF'; } }
+      }
+      refreshAchRow(el.closest('.row')); updateBar();
+      if (st.mode === 'changed') renderList();
+      return;
+    }
     if (act === 'more') { fillGroup(el.closest('details.grp')); return; }
     const row = el.closest('.row'), i = +row.dataset.i;
     if (act === 'toggle') { if (st.fields[i].path === 'ab_tests/tests/level_pass') setEdit(i, curText(i) === 'B' ? 'A' : 'B'); else setEdit(i, curText(i) === 'true' ? 'false' : 'true'); }
@@ -2424,7 +2510,7 @@ const VIP_TIERS = [
   messagingSenderId: "466977099491",
   appId: "1:466977099491:web:070669a24f634a0f09ffd6",
   measurementId: "G-VYCC2KV8MB"
-};  // <-- PASTE YOUR firebaseConfig OBJECT HERE, e.g. { apiKey:"...", authDomain:"...", databaseURL:"...", projectId:"...", ... }
+}; // <-- PASTE YOUR firebaseConfig OBJECT HERE, e.g. { apiKey:"...", authDomain:"...", databaseURL:"...", projectId:"...", ... }
   (function(){
     var el = document.getElementById('liveCount');
     if (!FIREBASE_CONFIG || !FIREBASE_CONFIG.apiKey) {
