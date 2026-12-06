@@ -211,7 +211,7 @@ textarea.num.big { flex: 1 1 100%; min-width: 0; min-height: 240px; resize: vert
 <div class="wrap">
   <header>
     <h1>Butcher Hero<br><span>Save Editor</span></h1>
-    <details style="margin:4px 0 0;font-size:13px;opacity:.85"><summary style="cursor:pointer"><b style="color:#22c55e">Changelog</b> <span style="opacity:.7">(click to show)</span></summary><div style="margin-top:4px">* Fixed: Level Pass toggle now visually flips OFF.<br>* Fixed: Death (Grim Reaper) Respawn Now<br>* New: End & Reset Crystal Event Now button in Crystal Event.</div></details>
+    <details style="margin:4px 0 0;font-size:13px;opacity:.85"><summary style="cursor:pointer"><b style="color:#22c55e">Changelog</b> <span style="opacity:.7">(click to show)</span></summary><div style="margin-top:4px">* New: Island Mastery Tab. Edit every island's medal level.<br>* New: Achievements Tab. Edit progress and unlock flags for all achievements — you'll need to experiment to see what sticks.<br>* New: Secret Chests Tab. Open all secret chests found around the map.<br>* Fixed: Soul names corrected to their proper names.</div></details>
     <details style="margin:4px 0 0;font-size:13px;opacity:.85" id="playerStatsPanel" hidden><summary style="cursor:pointer"><b>Player Stats</b> <span style="opacity:.7">(click to show)</span></summary><div id="playerStatsBody" style="margin-top:4px;display:flex;flex-direction:column;gap:6px">Upload your game_data.bin to see stats.</div></details>
     <div id="liveCount" title="People with this page open right now"><span class="dot"></span>Connecting&hellip;</div>
     <details class="panel tools" id="find-save-android">
@@ -448,7 +448,7 @@ function children(b, i) {
 
 /* Categories removed from the editor (their fields are hidden, never listed/searched,
    but are preserved untouched in the save when you hit Save) */
-const REMOVED_GROUPS = new Set(['promo_codes','notifications','rescue_quest','limited_mode','mines','quests','cashback','player_statistics','daily_procs','mails','shop','amulet','gates','baked_rewards']);
+const REMOVED_GROUPS = new Set(['promo_codes','notifications','rescue_quest','limited_mode','mines','quests','meta_stats','cashback','player_statistics','daily_procs','mails','shop','amulet','gates','baked_rewards']);
 
 /* String fields that are editable: the event schedule stamps. Every other
    string-valued field in the save stays untouched. */
@@ -477,18 +477,12 @@ function isEditableStr(path){
   if (path.startsWith('shop/free_chest_claim_reset/')) return true;
   // A/B test variant letters
   if (path.startsWith('ab_tests/tests/')) return true;
-  // meta_stats identity keys: listed so each stat shows its key, but read-only (see isReadOnly)
-  if (/^meta_stats\/stats\/\d+\/key$/.test(path)) return true;
-  if (/^meta_stats\/stats\/\d+\/modifiers\/\d+\/name$/.test(path)) return true;
   return false;
 }
 /* Read-only groups: listed for inspection, never editable. level_pass is here
    because its purchased / paid_claimed flags are the IAP unlocks. */
 function isReadOnly(path){
-  if (path.startsWith('level_pass/') && !path.endsWith('/purchased')) return true;
-  if (/^meta_stats\/stats\/\d+\/key$/.test(path)) return true;
-  if (/^meta_stats\/stats\/\d+\/modifiers\/\d+\/name$/.test(path)) return true;
-  return false;
+  return path.startsWith('level_pass/') && !path.endsWith('/purchased');
 }
 /* Deliberately NOT editable (even though they are strings):
    user/user_id, user/device_model, user/app_version - account/device identity.
@@ -571,7 +565,7 @@ const USER_TAB_KEEP = new Set([
   'user/crystal_offer_purchased',
   'user/chaotic_soul_offer_purchased',
 ]);
-const GROUP_TITLES = { meta_stats: 'Experimental Features', player: 'Player Stats', blacksmith: 'Blacksmith Sharpening', vip: 'Vip Privileges', crystals: 'Crystal System', currency: 'Gems and Souls', boss_tower: 'Boss Tower', level_pass: 'Level Pass', user: 'Passes and Offers', events: 'Crystal Event', island_mastery: 'Island Mastery', secret_chests: 'Secret Chests', achievements: 'Achievements' };
+const GROUP_TITLES = { player: 'Player Stats', blacksmith: 'Blacksmith Sharpening', vip: 'Vip Privileges', crystals: 'Crystal System', currency: 'Gems and Souls', boss_tower: 'Boss Tower', level_pass: 'Level Pass', user: 'Passes and Offers', events: 'Crystal Event', island_mastery: 'Island Mastery', secret_chests: 'Secret Chests', achievements: 'Achievements' };
 function groupTitleFor(path){
   if (path.startsWith('player/items/')) { const sl = itemSlotForPath(path); return (sl && SLOT_TAB[sl]) ? SLOT_TAB[sl] : 'Other Items'; }
   if (path.startsWith('shop/claimed_lots/blacksmith_coins_')) return 'Blacksmith Sharpening';
@@ -1567,9 +1561,6 @@ if (typeof module !== 'undefined') {
       if (parts[3] === 'clear_processed') return { cat:'Island Mastery', name:'Island ' + n + ' Clear Processed', desc:'Whether the clear for Island ' + n + ' has been processed.' };
     }
     if (path === 'island_mastery/legacy_migration_complete') return { cat:'Island Mastery', name:'Legacy Migration Complete', desc:'Whether legacy Island Mastery data was migrated.' };
-    if (path.match(/^meta_stats\/stats\/\d+\/key$/)) return { cat:'Experimental Features', name:'Stat Key', desc:'Internal key identifying this meta stat. Read-only — renaming it would break the game\'s lookup.' };
-    if (path.match(/^meta_stats\/stats\/\d+\/base_value$/)) return { cat:'Experimental Features', name:'Base Value', desc:'Base value of this meta stat before modifiers are applied.' };
-    if (path.match(/^meta_stats\/stats\/\d+\/modifiers\/\d+\/(name|value|modifier_type|source|param)$/)) { const leaf = path.split('/').pop(); const names = { name:'Modifier Name', value:'Modifier Value', modifier_type:'Modifier Type', source:'Modifier Source', param:'Modifier Param' }; return { cat:'Experimental Features', name: names[leaf] || leaf, desc:'One field of a modifier applied to this meta stat.' }; }
     if (path.match(/^achievements\/achievements\/\d+\/progress$/)) { const n = parseInt(path.split('/')[2], 10) + 1; return { cat:'Achievements', name:'Achievement ' + n, desc:'Progress and activation flags for Achievement ' + n + '.' }; }
     if (FIELD_INFO[path]) return FIELD_INFO[path];
     if (path.includes('player/items/') && path.endsWith('/level')) { const sl = itemSlotForPath(path); return { cat: SLOT_TAB[sl] || 'Other Items', name: sl ? itemDisplayName(path) + ' - Level' : 'Other Item — Level', desc:'Item level. Tkinter max = 50.' }; }
@@ -1651,7 +1642,6 @@ if (typeof module !== 'undefined') {
     // Achievements: all 7 leaves of one achievement in a single combined row.
     if (f.path.match(/^achievements\/achievements\/\d+\/progress$/)) {
       const achIdx = f.path.split('/')[2];
-      const achNum = String(parseInt(achIdx, 10) + 1);
       const members = {};
       for (const j of achMemberIndices(f.path)) members[st.fields[j].path.split('/').pop()] = j;
       const achInfo = fieldInfoFor(f.path);
@@ -1665,7 +1655,7 @@ if (typeof module !== 'undefined') {
       };
       const achChanged = achMemberIndices(f.path).some(j => st.edits.has(j));
       return '<div class="row' + (achChanged ? ' changed' : '') + (st.errs.has(i) ? ' invalid' : '') + '" id="r' + i + '" data-i="' + i + '" data-ach-base="' + i + '">' +
-        '<div><div class="path">' + iconHTML + '<span><span class="dim">achievements/achievements/' + esc(achIdx) + '/</span><b>Achievement ' + esc(achNum) + '</b></span></div>' +
+        '<div><div class="path">' + iconHTML + '<span><span class="dim">achievements/achievements/' + esc(achIdx) + '/</span></span></div>' +
         '<div class="sub">' + (achInfo ? '<span class="fdesc"><b>' + esc(achInfo.name) + '</b>' + (valueLabelFor(f, cur) ? ' · <i>' + valueLabelHTML(f, cur) + '</i>' : '') + '</span>' : '') + '</div></div>' +
         '<div class="ctl"><div class="ach-group">' +
         '<div class="ach-line"><div class="ach-sub"><span class="ach-label">progress</span>' +
@@ -1805,7 +1795,7 @@ if (typeof module !== 'undefined') {
     if (left > 0) box.insertAdjacentHTML('beforeend', '<button class="more" type="button" data-act="more">Show ' + Math.min(PAGE, left) + ' more (' + left + ' hidden)</button>');
   }
 
-  const GROUP_TITLES = { meta_stats: 'Experimental Features', player: 'Player Stats', blacksmith: 'Blacksmith Sharpening', vip: 'Vip Privileges', crystals: 'Crystal System', currency: 'Gems and Souls', boss_tower: 'Boss Tower', level_pass: 'Level Pass', user: 'Passes and Offers', events: 'Crystal Event', island_mastery: 'Island Mastery', secret_chests: 'Secret Chests', achievements: 'Achievements' };
+  const GROUP_TITLES = { player: 'Player Stats', blacksmith: 'Blacksmith Sharpening', vip: 'Vip Privileges', crystals: 'Crystal System', currency: 'Gems and Souls', boss_tower: 'Boss Tower', level_pass: 'Level Pass', user: 'Passes and Offers', events: 'Crystal Event', island_mastery: 'Island Mastery', secret_chests: 'Secret Chests', achievements: 'Achievements' };
   function groupTitleFor(path){
     // Map Progress: the location fields live in their own tab, right under Player Stats.
     if (path === 'player/current_location_number') return 'Map Progress';
@@ -1823,7 +1813,7 @@ if (typeof module !== 'undefined') {
     return GROUP_TITLES[g] || g;
   }
   // Fixed tabs, shown in this order. Before a file is uploaded they render empty, styled exactly like loaded tabs.
-  const FIXED_TABS = ['Player Stats','Map Progress','Weapons','Shields','Helmets','Accessories','Gems and Souls','Vip Privileges','Crystal Event','Crystal System','Boss Tower','Blacksmith Sharpening','Level Pass','Passes and Offers','Island Mastery','Secret Chests','Achievements','Experimental Features'];
+  const FIXED_TABS = ['Player Stats','Map Progress','Weapons','Shields','Helmets','Accessories','Gems and Souls','Vip Privileges','Crystal Event','Crystal System','Boss Tower','Blacksmith Sharpening','Level Pass','Passes and Offers','Island Mastery','Secret Chests','Achievements'];
   function renderList() {
     if (!st.bytes) {
       // No file yet: show the fixed tabs, empty, styled exactly like loaded tabs.
