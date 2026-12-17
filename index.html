@@ -211,6 +211,8 @@ textarea.num.big { flex: 1 1 100%; min-width: 0; min-height: 240px; resize: vert
 <div class="wrap">
   <header>
     <h1>Butcher Hero<br><span>Save Editor</span></h1>
+    <p id="updateWarning" style="margin:4px auto 0;max-width:62ch;font-size:15px;font-weight:700;color:#e5484d;border:2px solid #e5484d;border-radius:10px;padding:10px 12px">Warning: If you are using this editor, do NOT update the game to v2.2.1. It is fully cloud-save based now, with no local save files to edit at all. If you already updated and played, you cannot go back to an older version.</p>
+<p id="saveVersionInfo" hidden style="margin:4px auto 0;max-width:62ch;font-size:14px;font-weight:600"></p>
     <details style="margin:4px 0 0;font-size:13px;opacity:.85"><summary style="cursor:pointer"><b style="color:#22c55e">Changelog</b> <span style="opacity:.7">(click to show)</span></summary><div style="margin-top:4px">* New: Island Mastery Tab. Edit every island's medal level.<br>* New: Achievements Tab. Edit progress and unlock flags for all achievements — you'll need to experiment to see what sticks.<br>* New: Secret Chests Tab. Open all secret chests found around the map.<br>* Fixed: Soul names corrected to their proper names.</div></details>
     <details style="margin:4px 0 0;font-size:13px;opacity:.85" id="playerStatsPanel" hidden><summary style="cursor:pointer"><b>Player Stats</b> <span style="opacity:.7">(click to show)</span></summary><div id="playerStatsBody" style="margin-top:4px;display:flex;flex-direction:column;gap:6px">Upload your game_data.bin to see stats.</div></details>
     <div id="liveCount" title="People with this page open right now"><span class="dot"></span>Connecting&hellip;</div>
@@ -287,7 +289,67 @@ textarea.num.big { flex: 1 1 100%; min-width: 0; min-height: 240px; resize: vert
   </div>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
+<script>
+(function () {
+  var input = document.getElementById('file-input');
+  var info = document.getElementById('saveVersionInfo');
+  var bypass = false;
+  if (!input) return;
 
+  function findAppVersion(b) {
+    var key = 'app_version';
+    outer:
+    for (var i = 0; i + key.length < b.length; i++) {
+      for (var j = 0; j < key.length; j++) {
+        if (b[i + j] !== key.charCodeAt(j)) continue outer;
+      }
+      var p = i + key.length, t = b[p], n, s;
+      if (t >= 0xa0 && t <= 0xbf) { n = t & 31; s = p + 1; }
+      else if (t === 0xd9) { n = b[p + 1]; s = p + 2; }
+      else if (t === 0xda) { n = (b[p + 1] << 8) | b[p + 2]; s = p + 3; }
+      else continue;
+      return new TextDecoder().decode(b.subarray(s, s + n));
+    }
+    return null;
+  }
+
+  input.addEventListener('change', async function (e) {
+    if (bypass) { bypass = false; return; }
+    var file = input.files && input.files[0];
+    if (!file) return;
+    e.stopImmediatePropagation();
+    try {
+      var bytes = new Uint8Array(await file.arrayBuffer());
+      var signed = false;
+      if (bytes.length >= 10) {
+        var f = bytes.subarray(bytes.length - 10);
+        for (var i = 0; i + 3 < f.length; i++) {
+          if (f[i] === 0x44 && f[i+1] === 0x56 && f[i+2] === 0x53 && f[i+3] === 0x46) signed = true;
+        }
+      }
+      if (signed) {
+        if (info) {
+          info.hidden = false;
+          info.style.color = '#e5484d';
+          info.textContent = 'This is a v2.2.1 signed save (DVSF). It cannot be edited.';
+        }
+        input.value = '';
+        return;
+      }
+      var ver = findAppVersion(bytes);
+      if (info) {
+        info.hidden = false;
+        info.style.color = '';
+        info.textContent = ver
+          ? 'Save version: ' + ver + ' - this only works if your game is still below v2.2.1.'
+          : 'Save loaded. This only works if your game is still below v2.2.1.';
+      }
+    } catch (err) {}
+    bypass = true;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+})();
+</script>
 <script>
 /* ===== Core: MessagePack walking, editing and signing (port of save_tool.py) ===== */
 const HASH_SALT = new TextEncoder().encode('5b5496vn7456oodw976d95mo');
